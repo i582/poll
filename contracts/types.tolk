@@ -1,16 +1,16 @@
 enum Errors {
-    InvalidOption  = 100
-    AlreadyVoted   = 101
-    NotFromPoll    = 102
-    NotOwner       = 103
-    PollClosed     = 104
+    InvalidOption = 100
+    AlreadyVoted = 101
+    NotFromPoll = 102
+    NotOwner = 103
+    PollClosed = 104
     InvalidMessage = 0xFFFF
 }
 
 // ----- Poll storage -----
 
 struct PollStorage {
-    owner:   address
+    owner: address
     option0: uint32
     option1: uint32
     isClosed: bool
@@ -27,8 +27,8 @@ fun PollStorage.save(self) {
 // ----- Voter storage -----
 
 struct VoterStorage {
-    poll:     address
-    voter:    address
+    poll: address
+    voter: address
     hasVoted: bool
 }
 

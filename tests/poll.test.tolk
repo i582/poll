@@ -55,13 +55,12 @@ get fun `test alice cannot vote twice`() {
     expect(res1).toHaveAllSuccessfulTxs();
 
     // Alice votes a second time.
-    val res2 = poll.sendVote(alice.address, 0, { value: ton("0.1") });
+    val _res2 = poll.sendVote(alice.address, 0, { value: ton("0.1") });
 
-    // After fixing the bounce handler on page 5, this will stay at (1, 0).
-    // Right now Poll does not undo the optimistic increment, so option0 is wrongly 2.
     val (opt0, _) = poll.results();
-    expect(opt0).toEqual(1);  // fails until page 5
+    expect(opt0).toEqual(1);
 }
+
 get fun `test bounce on option 1 vote`() {
     val (poll, _, alice, _) = setupTest();
 
@@ -82,21 +81,86 @@ get fun `test voter rejects direct vote`() {
     expect(voteRes).toHaveAllSuccessfulTxs();
 
     val voterAddr = poll.calcVoterAddress(alice.address);
-    val voter     = Voter.fromAddress(voterAddr);
+    val voter = Voter.fromAddress(voterAddr);
 
     val directMsg = createMessage({
         bounce: false,
-        value:  ton("0.05"),
-        dest:   voter.address,
-        body:   Vote { option: 0 },
+        value: ton("0.05"),
+        dest: voter.address,
+        body: Vote { option: 0 },
     });
     val res = net.send(intruder.address, directMsg);
     expect(res).toHaveFailedTx({
-        from:     intruder.address,
-        to:       voter.address,
+        from: intruder.address,
+        to: voter.address,
         exitCode: Errors.NotFromPoll,
     });
 }
+
+get fun `test voter exits with AlreadyVoted on duplicate`() {
+    val (poll, _, alice, _) = setupTest();
+
+    // First vote deploys and sets hasVoted = true.
+    val res1 = poll.sendVote(alice.address, 0, { value: ton("0.1") });
+    expect(res1).toHaveAllSuccessfulTxs();
+
+    val voterAddr = poll.calcVoterAddress(alice.address);
+    val voter = Voter.fromAddress(voterAddr);
+
+    val directMsg = createMessage({
+        bounce: false,
+        value: ton("0.05"),
+        dest: voter.address,
+        body: Vote { option: 0 },
+    });
+    val res2 = net.send(poll.address, directMsg);
+    expect(res2).toHaveFailedTx({
+        from: poll.address,
+        to: voter.address,
+        exitCode: Errors.AlreadyVoted,
+    });
+}
+
+get fun `test poll rejects malformed message`() {
+    val (poll, _, alice, _) = setupTest();
+
+    val malformedMsg = createMessage({
+        bounce: false,
+        value: ton("0.05"),
+        dest: poll.address,
+        body: beginCell().storeUint(0xDEADBEEF, 32).endCell(),
+    });
+    val res = net.send(alice.address, malformedMsg);
+    expect(res).toHaveFailedTx({
+        from: alice.address,
+        to: poll.address,
+        exitCode: Errors.InvalidMessage,
+    });
+}
+
+get fun `test voter rejects malformed message`() {
+    val (poll, _, alice, _) = setupTest();
+
+    val voteRes = poll.sendVote(alice.address, 0, { value: ton("0.1") });
+    expect(voteRes).toHaveAllSuccessfulTxs();
+
+    val voterAddr = poll.calcVoterAddress(alice.address);
+    val voter = Voter.fromAddress(voterAddr);
+
+    val malformedMsg = createMessage({
+        bounce: false,
+        value: ton("0.05"),
+        dest: voter.address,
+        body: beginCell().storeUint(0xDEADBEEF, 32).endCell(),
+    });
+    val res = net.send(poll.address, malformedMsg);
+    expect(res).toHaveFailedTx({
+        from: poll.address,
+        to: voter.address,
+        exitCode: Errors.InvalidMessage,
+    });
+}
+
 @test.fuzz
 get fun `test fuzz vote option boundary`(option: uint8) {
     val (poll, _, alice, _) = setupTest();
@@ -125,8 +189,8 @@ get fun `test non-owner cannot close poll`() {
 
     val res = poll.sendClosePoll(alice.address, { value: ton("0.05") });
     expect(res).toHaveFailedTx({
-        from:     alice.address,
-        to:       poll.address,
+        from: alice.address,
+        to: poll.address,
         exitCode: Errors.NotOwner,
     });
 
@@ -153,8 +217,8 @@ get fun `test vote rejected after close`() {
 
     val voteRes = poll.sendVote(alice.address, 0, { value: ton("0.1") });
     expect(voteRes).toHaveFailedTx({
-        from:     alice.address,
-        to:       poll.address,
+        from: alice.address,
+        to: poll.address,
         exitCode: Errors.PollClosed,
     });
 }

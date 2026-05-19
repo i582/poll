@@ -34,9 +34,9 @@ fun onInternalMessage(in: InMessage) {
             };
             val outMsg = createMessage({
                 bounce: BounceMode.Only256BitsOfBody,
-                value:  ton("0.05"),
-                dest:   { stateInit: voterInit },
-                body:   msg,
+                value: ton("0.05"),
+                dest: { stateInit: voterInit },
+                body: msg,
             });
             outMsg.send(SEND_MODE_PAY_FEES_SEPARATELY);
         }
@@ -49,8 +49,8 @@ fun onInternalMessage(in: InMessage) {
             // Return remaining message value to the owner.
             val returnMsg = createMessage({
                 bounce: false,
-                value:  0,
-                dest:   storage.owner,
+                value: 0,
+                dest: storage.owner,
             });
             // SAFETY: only the poll owner can close, and this returns the remaining
             // message value after storage has been marked closed.

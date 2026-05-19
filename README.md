@@ -1,89 +1,74 @@
-# Empty Template
+# Acton Poll
 
-This project was generated from Acton's `empty` template. It gives you a
-minimal but fully working contract starter with storage, one message, a wrapper,
-tests, and a deployment script you can extend.
+This project follows the Acton tutorial for building a TON poll dApp with Tolk
+contracts and a React frontend.
+
+[### See full tutorial →](https://ton-blockchain.github.io/acton/docs/tutorial/overview)
 
 ## What Is Included
 
-- `contracts/Empty.tolk` implements a small ownable contract.
-- `contracts/types.tolk` defines storage, messages, and starter error codes.
-- `wrappers/Empty.gen.tolk` is the generated wrapper used by tests and scripts.
-- `tests/contract.test.tolk` covers deployment and ownership transfer.
-- `scripts/deploy.tolk` deploys the contract with `deployer` as the initial
-  owner and reads the owner back after deployment.
-- `.github/workflows/contracts.yml` runs build, format, lint, and test checks
-  on GitHub Actions.
+- `contracts/Poll.tolk` counts votes, rejects invalid options, handles bounced
+  duplicate votes, and lets the owner close the poll.
+- `contracts/Voter.tolk` stores per-wallet voting state so each wallet can vote
+  only once.
+- `contracts/types.tolk` defines storage, messages, and error codes.
+- `wrappers/*.gen.tolk` are generated Tolk wrappers used by tests and scripts.
+- `app/wrappers-ts/Poll.gen.ts` is the generated TypeScript wrapper used by the
+  frontend.
+- `tests/poll.test.tolk` covers voting, duplicate-vote rollback, direct Voter
+  rejection, fuzzed option boundaries, and close behavior.
+- `scripts/deploy.tolk` deploys the poll.
+- `scripts/vote.tolk` sends a vote to a deployed poll.
+- `app/` contains the Vite React dApp.
 
-## Build
+## Contracts
 
 ```bash
 acton build
-```
-
-## Test
-
-```bash
+acton fmt --check
+acton check
 acton test
 ```
 
-## Try It In Emulation
+Regenerate wrappers after changing messages, storage, or getters:
 
 ```bash
-acton run deploy-emulation
+acton wrapper Poll
+acton wrapper Voter
+acton wrapper Poll --ts
 ```
 
-## Customize The Starter
-
-1. Extend `contracts/types.tolk` with your storage and messages.
-2. Update `contracts/Empty.tolk` with your contract logic.
-3. Adjust `wrappers/Empty.gen.tolk` to match the new ABI, or regenerate it
-   with `acton wrapper Empty`.
-4. Extend `tests/contract.test.tolk` with the scenarios you care about.
-5. Update `scripts/deploy.tolk` with the storage and deployment flow you want.
-
-## Deploy To Testnet
-
-1. Create a local wallet named `deployer` and fund it on testnet:
+## Gas Snapshot
 
 ```bash
-acton wallet new --name deployer --local --airdrop
+acton test --snapshot baseline.json
+acton test --baseline-snapshot baseline.json --fail-on-diff
 ```
 
-2. Update the starter contract, wrapper, and deploy script for your use case.
-3. Run the deployment script against testnet:
-
-```bash
-acton script scripts/deploy.tolk --net testnet
-```
-
-The starter script waits for the transaction and then reads the deployed owner
-back from testnet. You do not need a separate `--fork-net` for that check.
-
-The generated `Acton.toml` also includes shortcut scripts:
+## Deployment
 
 ```bash
 acton run deploy-emulation
 acton run deploy-testnet
 ```
 
-If you hit rate limits while talking to Toncenter, copy `.env.example` to
-`.env` and put `TONCENTER_MAINNET_API_KEY` or `TONCENTER_TESTNET_API_KEY` there,
-depending on the network you use. Acton loads `.env` automatically.
+After deploying to testnet, put the deployed address in `app/.env`:
 
-## CI
+```bash
+VITE_POLL_ADDRESS=<POLL_ADDRESS>
+TONCENTER_TESTNET_API_KEY=<TONCENTER_API_KEY>
+```
 
-The generated project includes `.github/workflows/contracts.yml`, which runs:
+## Frontend
 
-- `acton build`
-- `acton fmt --check`
-- `acton check --output-format github`
-- `acton test`
+```bash
+cd app
+npm ci
+npm run typecheck
+npm run lint
+npm run fmt:check
+npm run build
+npm run dev
+```
 
-## Documentation
-
-- Quickstart: https://ton-blockchain.github.io/acton/docs/quickstart
-- Testing: https://ton-blockchain.github.io/acton/docs/commands/test
-- Scripts and deployment: https://ton-blockchain.github.io/acton/docs/commands/script
-- Wrappers: https://ton-blockchain.github.io/acton/docs/commands/wrapper
-- Wallets: https://ton-blockchain.github.io/acton/docs/commands/wallet
+Open `http://localhost:5173/?testnet=true` when running against testnet.

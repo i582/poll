@@ -18,9 +18,15 @@ depends = ["Voter"]
 
 [test]
 
+[test.fuzz]
+seed = 42
+
 [fmt]
 width = 100
 ignore = []
+
+[wrappers.typescript]
+output-dir = "app/wrappers-ts"
 
 [scripts]
 deploy-emulation = "acton script scripts/deploy.tolk"
