@@ -3,7 +3,7 @@
 This project follows the Acton tutorial for building a TON poll dApp with Tolk
 contracts and a React frontend.
 
-[### See full tutorial →](https://ton-blockchain.github.io/acton/docs/tutorial/overview)
+### [See full tutorial →](https://ton-blockchain.github.io/acton/docs/tutorial/overview)
 
 ## What Is Included
 
